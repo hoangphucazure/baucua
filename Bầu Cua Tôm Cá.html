@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Bầu Cua Tôm Cá</title>
+<meta name="claude:search" content="Trò chơi Bầu Cua Tôm Cá truyền thống của Việt Nam, chơi với máy. Người chơi đặt cược vào các ô hươu, bầu, gà, cá, cua, tôm rồi lắc ba xúc xắc và nhận thưởng. Giao diện chiếu bạc vải nỉ đỏ, tiếng Việt. Còn gọi là bầu cua cá cọp, lắc bầu cua.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --bg:#f3ecd9; --felt:#8c1d18; --felt2:#6e130f; --ink:#2a1a12; --gold:#d9a521; --card:#fff8e6; --line:#c9b88a; --win:#1d7a3a; --lose:#a3231b;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){--bg:#1d1410;--felt:#7a1914;--felt2:#58100d;--ink:#f3e7cf;--card:#2b1f18;--line:#5a4733;--win:#5fd08a;--lose:#ff8a80;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#1d1410;--felt:#7a1914;--felt2:#58100d;--ink:#f3e7cf;--card:#2b1f18;--line:#5a4733;--win:#5fd08a;--lose:#ff8a80;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Be Vietnam Pro","Segoe UI",Roboto,sans-serif;min-height:100%;padding:16px}
+main{max-width:720px;margin:0 auto}
+h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(28px,6vw,40px);margin:4px 0 12px;letter-spacing:.5px}
+.top{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch;margin-bottom:12px}
+.stat{flex:1 1 120px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.stat small{display:block;opacity:.7;font-size:12px}
+.stat b{font-size:22px}
+.board{background:var(--felt);border:4px solid var(--gold);border-radius:14px;padding:10px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cell{background:var(--felt2);border:2px solid rgba(217,165,33,.5);border-radius:10px;padding:8px 4px;color:#fff;cursor:pointer;text-align:center;font:inherit;position:relative;min-height:112px}
+.cell:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.cell .ic{font-size:44px;line-height:1.1;display:block}
+.cell .nm{font-weight:600;font-size:14px;display:block}
+.cell .bet{display:block;font-size:13px;margin-top:2px;color:var(--gold);min-height:18px}
+.cell .ai{display:block;font-size:12px;opacity:.75;min-height:16px}
+.cell.hit{background:#1d6a34;border-color:#fff}
+.cell.hit::after{content:attr(data-n);position:absolute;top:4px;right:6px;background:var(--gold);color:#2a1a12;border-radius:999px;font-size:12px;font-weight:700;padding:1px 7px}
+.dice{display:flex;justify-content:center;gap:14px;margin:16px 0}
+.die{width:84px;height:84px;background:var(--card);border:2px solid var(--line);border-radius:14px;display:grid;place-items:center;font-size:48px}
+.die.roll{animation:shake .12s infinite}
+@keyframes shake{0%{transform:rotate(-8deg) translateY(0)}50%{transform:rotate(8deg) translateY(-6px)}100%{transform:rotate(-8deg) translateY(0)}}
+@media (prefers-reduced-motion:reduce){.die.roll{animation:none;opacity:.6}}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.chips{display:flex;gap:6px}
+button.chip,button.act{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;cursor:pointer}
+button.chip[aria-pressed="true"]{background:var(--gold);color:#2a1a12;border-color:var(--gold);font-weight:700}
+button.main{background:var(--felt);color:#fff;border:2px solid var(--gold);font-weight:700;font-size:17px;padding:12px 26px;border-radius:12px;cursor:pointer;font-family:inherit}
+button:disabled{opacity:.5;cursor:not-allowed}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#msg{min-height:48px;padding:10px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line);margin-top:10px}
+.w{color:var(--win);font-weight:700}.l{color:var(--lose);font-weight:700}
+.hist{margin-top:10px;font-size:14px;opacity:.85}
+</style>
+</head>
+<body>
+<main>
+<h1>Bầu Cua Tôm Cá</h1>
+<div class="top">
+  <div class="stat"><small>Tiền của bạn</small><b id="me">1000</b></div>
+  <div class="stat"><small>Tiền của nhà cái (máy)</small><b id="cpu">5000</b></div>
+  <div class="stat"><small>Ván đã chơi</small><b id="rounds">0</b></div>
+</div>
+<div class="ctl" role="group" aria-label="Mức cược">
+  <span>Mức cược mỗi lần bấm:</span>
+  <div class="chips" id="chips"></div>
+</div>
+<div class="board" id="board"></div>
+<div class="dice" id="dice" aria-live="polite">
+  <div class="die">🎲</div><div class="die">🎲</div><div class="die">🎲</div>
+</div>
+<div class="ctl" style="justify-content:center">
+  <button class="main" id="roll">Lắc xúc xắc</button>
+  <button class="act" id="clear">Bỏ cược</button>
+  <button class="act" id="reset">Chơi lại từ đầu</button>
+</div>
+<div id="msg" aria-live="polite">Máy làm cái. Bấm vào ô để đặt cược, rồi bấm Lắc xúc xắc để nhà cái lắc.</div>
+<div class="hist" id="hist"></div>
+</main>
+<script>
+const FACES=[
+  {k:"nai",n:"Hươu",i:"🦌"},{k:"bau",n:"Bầu",i:"🎃"},{k:"ga",n:"Gà",i:"🐓"},
+  {k:"ca",n:"Cá",i:"🐟"},{k:"cua",n:"Cua",i:"🦀"},{k:"tom",n:"Tôm",i:"🦐"}
+];
+const START=1000, BANK=5000, CHIPS=[10,50,100,200];
+let me, cpu, rounds, chip=50, myBet, aiBet, busy=false, hist=[];
+const $=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString("vi-VN");
+
+function init(){
+  me=START;cpu=BANK;rounds=0;hist=[];clearBets();
+  $("msg").textContent="Máy làm cái. Bấm vào ô để đặt cược, rồi bấm Lắc xúc xắc để nhà cái lắc.";
+  $("hist").textContent="";
+  resetDice();render();
+}
+function clearBets(){myBet={};aiBet={};}
+function resetDice(){document.querySelectorAll(".die").forEach(d=>{d.textContent="🎲";d.classList.remove("roll")});}
+const total=b=>Object.values(b).reduce((a,c)=>a+c,0);
+
+function render(hit){
+  $("me").textContent=fmt(me);$("cpu").textContent=fmt(cpu);$("rounds").textContent=rounds;
+  const board=$("board");board.innerHTML="";
+  FACES.forEach(f=>{
+    const b=document.createElement("button");
+    b.className="cell"+(hit&&hit[f.k]?" hit":"");
+    if(hit&&hit[f.k])b.dataset.n="×"+hit[f.k];
+    b.setAttribute("aria-label","Đặt cược vào "+f.n);
+    b.disabled=busy;
+    b.innerHTML=`<span class="ic">${f.i}</span><span class="nm">${f.n}</span><span class="bet">${myBet[f.k]?"Bạn: "+myBet[f.k]:""}</span>`;
+    b.onclick=()=>place(f.k);
+    b.oncontextmenu=e=>{e.preventDefault();unplace(f.k)};
+    board.appendChild(b);
+  });
+  $("roll").disabled=busy||total(myBet)===0;
+  $("clear").disabled=busy||total(myBet)===0;
+  const chips=$("chips");chips.innerHTML="";
+  CHIPS.forEach(c=>{const x=document.createElement("button");x.className="chip";x.textContent=c;x.setAttribute("aria-pressed",c===chip);x.onclick=()=>{chip=c;render(hit)};chips.appendChild(x)});
+}
+function place(k){
+  if(busy)return;
+  if(total(myBet)+chip>me){$("msg").innerHTML='<span class="l">Không đủ tiền để cược thêm.</span> Hãy chọn mức cược nhỏ hơn.';return}
+  myBet[k]=(myBet[k]||0)+chip;render();
+}
+function unplace(k){if(busy)return;delete myBet[k];render();}
+$("clear").onclick=()=>{clearBets();render()};
+$("reset").onclick=()=>{if(!busy)init()};
+
+function aiPlace(){
+  aiBet={};
+  const budget=Math.min(cpu,Math.max(30,Math.floor(cpu*0.15)));
+  if(budget<=0)return;
+  const n=1+Math.floor(Math.random()*3);
+  const picks=[...FACES].sort(()=>Math.random()-.5).slice(0,n);
+  let left=budget;
+  picks.forEach((f,i)=>{
+    const a=i===picks.length-1?left:Math.max(10,Math.floor(left/(picks.length-i)/10)*10);
+    const v=Math.min(a,left);
+    if(v>0){aiBet[f.k]=v;left-=v}
+  });
+}
+function settle(bets,res){
+  // thắng: trả lại tiền cược + 1 lần tiền cược cho mỗi xúc xắc trùng
+  let net=0;
+  for(const k in bets){const m=res.filter(x=>x===k).length;net+= m>0? bets[k]*m : -bets[k];}
+  return net;
+}
+function roll(){
+  if(busy||total(myBet)===0)return;
+  busy=true;render();
+  const dice=[...document.querySelectorAll(".die")];
+  dice.forEach(d=>d.classList.add("roll"));
+  $("msg").textContent="Nhà cái đang lắc...";
+  let t=0;
+  const iv=setInterval(()=>{dice.forEach(d=>d.textContent=FACES[Math.floor(Math.random()*6)].i);t+=100;},100);
+  setTimeout(()=>{
+    clearInterval(iv);
+    const res=[0,0,0].map(()=>FACES[Math.floor(Math.random()*6)]);
+    dice.forEach((d,i)=>{d.classList.remove("roll");d.textContent=res[i].i});
+    const keys=res.map(r=>r.k);
+    const myNet=settle(myBet,keys), aiNet=-myNet;
+    me+=myNet;cpu+=aiNet;rounds++;
+    const hit={};keys.forEach(k=>hit[k]=(hit[k]||0)+1);
+    const nm=res.map(r=>r.n).join(", ");
+    const sign=n=>n>0?`<span class="w">+${fmt(n)}</span>`:n<0?`<span class="l">${fmt(n)}</span>`:"0";
+    let extra="";
+    if(me<=0){extra=" <b class='l'>Bạn hết tiền!</b> Bấm Chơi lại từ đầu.";}
+    else if(cpu<=0){extra=" <b class='w'>Nhà cái hết tiền, bạn thắng!</b>";}
+    $("msg").innerHTML=`Kết quả: <b>${nm}</b>.<br>Bạn: ${sign(myNet)} · Nhà cái: ${sign(aiNet)}.${extra}`;
+    hist.unshift(res.map(r=>r.i).join(" ")+" → bạn "+(myNet>=0?"+":"")+myNet);
+    $("hist").textContent="Các ván gần đây: "+hist.slice(0,5).join(" | ");
+    busy=false;
+    if(me<=0||cpu<=0){clearBets();render(hit);$("roll").disabled=true;if(cpu<=0&&me>0){$("roll").disabled=true}return}
+    // giữ cược cũ nếu còn đủ tiền, nếu không thì xóa
+    if(total(myBet)>me)clearBets();
+    render(hit);
+  },1500);
+}
+$("roll").onclick=roll;
+init();
+</script>
+</body>
+</html>
